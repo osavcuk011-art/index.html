@@ -22,8 +22,11 @@
             margin-bottom: 16px;
             box-shadow: 0 2px 8px rgba(0,0,0,0.05);
         }
+        .director-section {
+            border: 2px solid #ff9500;
+        }
         label { font-weight: bold; font-size: 14px; display: block; margin-bottom: 4px; }
-        input, textarea {
+        input, textarea, select {
             width: 100%;
             padding: 10px;
             margin-bottom: 12px;
@@ -44,15 +47,29 @@
             cursor: pointer;
             margin-bottom: 8px;
         }
-        button.secondary {
-            background-color: #e5e5ea;
-            color: #000;
+        button.warning {
+            background-color: #ff3b30;
+            color: #ffffff;
         }
     </style>
 </head>
 <body>
 
-    <h2>🚛 LogiFlow Panel</h2>
+    <h2>🚛 LogiFlow Control Center</h2>
+
+    <div class="section director-section">
+        <h3>👑 Панель Директора</h3>
+        
+        <label>Введіть ID (шофера або замовлення):</label>
+        <input type="number" id="target_id" placeholder="Наприклад: 7839680375 або 1">
+
+        <label>Коментар / Причина / Повідомлення:</label>
+        <textarea id="director_note" rows="2" placeholder="Текст для шофера чи примітка"></textarea>
+
+        <button onclick="directorAction('approve_driver')">✅ Підтвердити шофера за ID</button>
+        <button onclick="directorAction('assign_order')">📦 Призначити замовлення на ID</button>
+        <button class="warning" onclick="directorAction('fire_driver')">❌ Звільнити шофера за ID</button>
+    </div>
 
     <div class="section">
         <h3>📦 Нове замовлення</h3>
@@ -63,20 +80,14 @@
         <input type="text" id="to_addr" placeholder="Місто, вулиця">
         
         <label>Опис вантажу:</label>
-        <textarea id="desc" rows="2" placeholder="Що веземо, вага"></textarea>
+        <textarea id="desc" rows="2" placeholder="Що веземо"></textarea>
         
         <button onclick="createOrder()">Надіслати замовлення</button>
     </div>
 
     <div class="section">
         <h3>🚛 Меню Шофера</h3>
-        <button onclick="shareLocation()">📍 Надіслати мої координати</button>
-    </div>
-
-    <div class="section">
-        <h3>✍️ Зв'язок з адміністрацією</h3>
-        <textarea id="msg_text" rows="2" placeholder="Ваше запитання або повідомлення"></textarea>
-        <button class="secondary" onclick="sendMessage()">Надіслати повідомлення</button>
+        <button onclick="shareLocation()">📍 Надіслати свої координати</button>
     </div>
 
     <script>
@@ -88,13 +99,31 @@
             tg.sendData(JSON.stringify(data));
         }
 
+        // Функції директора
+        function directorAction(actionType) {
+            const targetId = document.getElementById('target_id').value;
+            const note = document.getElementById('director_note').value;
+
+            if (!targetId) {
+                alert("Будь ласка, вкажіть ID!");
+                return;
+            }
+
+            sendToBot("director_action", {
+                sub_action: actionType,
+                target_id: targetId,
+                note: note
+            });
+        }
+
+        // Клієнтські функції
         function createOrder() {
             const from = document.getElementById('from_addr').value;
             const to = document.getElementById('to_addr').value;
             const desc = document.getElementById('desc').value;
 
             if (!from || !to) {
-                alert("Будь ласка, вкажіть пункти відправки та доставки!");
+                alert("Заповніть пункти відправки та доставки!");
                 return;
             }
 
@@ -109,17 +138,11 @@
                         lon: pos.coords.longitude
                     });
                 }, () => {
-                    alert("Не вдалося отримати геопозицію. Увімкніть GPS.");
+                    alert("Увімкніть GPS для передачі геопозиції.");
                 });
             } else {
-                alert("Геолокація не підтримується вашим пристроєм.");
+                alert("Геолокація не підтримується.");
             }
-        }
-
-        function sendMessage() {
-            const text = document.getElementById('msg_text').value;
-            if (!text) return;
-            sendToBot("contact_admin", { text: text });
         }
     </script>
 </body>
